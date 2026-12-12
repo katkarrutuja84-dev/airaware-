@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AirAware – Understand, monitor and predict air pollution</title>
+<meta name="claude:search" content="AirAware is an air quality dashboard. Pick a city to see its current AQI, pollutant levels against WHO guidelines, a 48-hour trend and forecast with a wind and rain what-if tool, personalised health advice and the main pollution sources. Similar to an AQI tracker or air pollution monitor app. Clean, green and responsive.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f8f6;--card:#fff;--text:#14261f;--mute:#5b6f66;--line:#dbe6e0;--accent:#1a8f6a;--accent-t:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1714;--card:#16231e;--text:#e6f1ec;--mute:#93a99f;--line:#26382f;--accent:#3ecf9b;--accent-t:#06231a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1714;--card:#16231e;--text:#e6f1ec;--mute:#93a99f;--line:#26382f;--accent:#3ecf9b;--accent-t:#06231a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.logo{font-weight:800;font-size:22px;letter-spacing:-.5px}.logo span{color:var(--accent)}
+h1{font-size:clamp(26px,5vw,38px);line-height:1.15;margin:8px 0 6px;letter-spacing:-.8px}
+.sub{color:var(--mute);margin:0 0 18px;max-width:620px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}
+.card h2{font-size:18px;margin:0 0 4px}.card .hint{color:var(--mute);font-size:14px;margin:0 0 14px}
+.grid{display:grid;gap:16px;grid-template-columns:1fr 1fr}
+@media(max-width:720px){.grid{grid-template-columns:1fr}}
+select,button{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+button{cursor:pointer}button.on{background:var(--accent);color:var(--accent-t);border-color:var(--accent)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.big{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.aqi{width:132px;height:132px;border-radius:50%;display:grid;place-items:center;text-align:center;color:#fff;font-weight:800;flex:none}
+.aqi b{font-size:44px;line-height:1;display:block}.aqi small{font-size:12px;font-weight:600;opacity:.95}
+.cat{font-size:22px;font-weight:800;margin:0}
+.pol{margin:10px 0}.pol .t{display:flex;justify-content:space-between;font-size:14px}
+.bar{height:9px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;border-radius:6px}
+svg{width:100%;height:auto;display:block}
+.ctl{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:12px;font-size:14px}
+input[type=range]{accent-color:var(--accent)}
+ul.adv{padding-left:20px;margin:8px 0 0}ul.adv li{margin:6px 0}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700;color:#fff}
+.scale{display:flex;border-radius:8px;overflow:hidden;margin-top:10px;font-size:11px;color:#fff;text-align:center}.scale div{flex:1;padding:4px 2px}
+footer{color:var(--mute);font-size:13px;margin-top:24px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div class="logo">Air<span>Aware</span> 🌿</div>
+<div class="row"><label for="city" class="sub" style="margin:0">City</label><select id="city"></select></div></header>
+<h1>Know the air you breathe.</h1>
+<p class="sub">Monitor today’s air quality, see what’s driving it, forecast the next 24 hours and get advice tailored to your health.</p>
+
+<div class="grid">
+<section class="card"><h2 id="cname">Air quality now</h2><p class="hint" id="ctime"></p>
+<div class="big"><div class="aqi" id="gauge"><div><b id="aqiv">–</b><small>US AQI</small></div></div>
+<div><p class="cat" id="catn"></p><p class="sub" id="catd" style="margin:4px 0 0"></p></div></div>
+<div class="scale" id="scale"></div></section>
+
+<section class="card"><h2>Pollutants vs WHO guidelines</h2><p class="hint">Bars show each pollutant as a share of the WHO 24-hour guideline. Past 100% means above it.</p><div id="pols"></div></section>
+</div>
+
+<section class="card"><h2>48-hour trend and forecast</h2><p class="hint">PM2.5 (µg/m³): the last 24 hours, then a predicted next 24. Traffic rush hours push levels up; wind and rain clear the air. Try the what-if controls.</p>
+<div id="chart"></div>
+<div class="ctl"><label>Wind <input type="range" id="wind" min="0" max="10" value="3"> <b id="windv">3 m/s</b></label>
+<label><input type="checkbox" id="rain"> Rain expected</label>
+<span id="fsum"></span></div></section>
+
+<div class="grid">
+<section class="card"><h2>Your health advice</h2><p class="hint">Choose a profile for tailored guidance.</p>
+<div class="row" id="profiles"></div><ul class="adv" id="adv"></ul></section>
+<section class="card"><h2>What’s causing it?</h2><p class="hint">Estimated contribution to local pollution.</p><div id="src"></div></section>
+</div>
+
+<section class="card"><h2>Cut your exposure and your footprint</h2>
+<div class="grid"><ul class="adv"><li>Check AQI before outdoor exercise. Early morning and late evening are often worst in traffic zones.</li><li>Keep windows closed during peak pollution and ventilate when levels drop.</li><li>Use a well-fitted N95/FFP2 mask on high-AQI days.</li></ul>
+<ul class="adv"><li>Walk, cycle or use public transport for short trips.</li><li>Never burn waste or crop residue. It is a major PM2.5 source.</li><li>Add indoor plants and a HEPA purifier if levels stay high.</li></ul></div></section>
+
+<footer>Demo data: values are simulated from typical regional levels with a daily traffic pattern, not live sensor readings. AQI is computed from PM2.5 using US EPA breakpoints. Guidelines: WHO 2021. For decisions that affect your health, check your local official monitoring station.</footer>
+</div>
+<script>
+const CITIES={
+"Delhi, India":{p:142,s:[["Vehicles",32],["Industry",20],["Crop & waste burning",24],["Dust",18],["Household",6]]},
+"Mumbai, India":{p:58,s:[["Vehicles",35],["Construction dust",28],["Industry",20],["Waste burning",10],["Household",7]]},
+"Pune, India":{p:46,s:[["Vehicles",40],["Construction dust",25],["Industry",20],["Waste burning",8],["Household",7]]},
+"Lonavla, India":{p:22,s:[["Vehicles & tourism",34],["Dust",28],["Household fuel",20],["Industry",10],["Burning",8]]},
+"Bengaluru, India":{p:34,s:[["Vehicles",48],["Construction dust",24],["Industry",14],["Waste burning",8],["Household",6]]},
+"Kolkata, India":{p:88,s:[["Vehicles",30],["Industry",25],["Household fuel",20],["Dust",15],["Burning",10]]},
+"Chennai, India":{p:40,s:[["Vehicles",42],["Industry",24],["Dust",20],["Sea salt & other",8],["Household",6]]},
+"Beijing, China":{p:64,s:[["Industry",30],["Vehicles",28],["Heating",20],["Dust",14],["Other",8]]},
+"London, UK":{p:11,s:[["Vehicles",38],["Wood burning",22],["Construction",15],["Industry",10],["Other",15]]},
+"New York, USA":{p:9,s:[["Vehicles",36],["Building heating",28],["Industry",14],["Wildfire smoke",12],["Other",10]]},
+"Los Angeles, USA":{p:17,s:[["Vehicles",45],["Wildfire smoke",18],["Industry",14],["Ports & shipping",13],["Other",10]]},
+"Sydney, Australia":{p:7,s:[["Vehicles",33],["Wood heaters",22],["Industry",15],["Bushfire smoke",15],["Other",15]]}};
+const CATS=[[50,"Good","#2e9e5b","Air is clean. Enjoy outdoor activities."],[100,"Moderate","#c9a400","Acceptable, but sensitive people may notice effects."],[150,"Unhealthy for sensitive groups","#e57c1f","Children, older adults and people with lung or heart disease should limit exertion."],[200,"Unhealthy","#d93a3a","Everyone may begin to feel health effects."],[300,"Very unhealthy","#8e44ad","Health alert: serious effects possible for everyone."],[500,"Hazardous","#7e0023","Emergency conditions. Avoid going outdoors."]];
+const BP=[[0,9,0,50],[9.1,35.4,51,100],[35.5,55.4,101,150],[55.5,125.4,151,200],[125.5,225.4,201,300],[225.5,500,301,500]];
+const aqi=c=>{c=Math.max(0,c);for(const[l,h,a,b]of BP)if(c<=h)return Math.round((b-a)/(h-l)*(c-l)+a);return 500};
+const cat=a=>CATS.find(c=>a<=c[0])||CATS[5];
+const pat=h=>1+.25*Math.exp(-((h-8.5)**2)/4)+.3*Math.exp(-((h-20)**2)/6)-.2*Math.exp(-((h-15)**2)/10);
+const noise=(i,s)=>1+.08*Math.sin(i*2.3+s)+.05*Math.sin(i*5.1+s*1.7);
+const seed=n=>[...n].reduce((a,c)=>a+c.charCodeAt(0),0);
+const $=id=>document.getElementById(id);
+let city="Pune, India",profile=0;
+try{const c=localStorage.getItem("aa_city");if(c&&CITIES[c])city=c;profile=+localStorage.getItem("aa_prof")||0}catch(e){}
+const PROFS=["General","Child / older adult","Asthma / heart","Athlete / outdoor worker"];
+const shift=[0,-1,-2,0]; // category levels of extra caution
+function series(){
+ const base=CITIES[city].p,s=seed(city),now=new Date().getHours(),out=[];
+ const wind=+$("wind").value,f=Math.max(.45,1.25-.08*wind)*($("rain").checked?.65:1);
+ for(let i=-23;i<=24;i++){const h=(now+i+240)%24;
+  const v=i<=0?base*pat(h)*noise(i,s):base*pat(h)*noise(i,s)*(1+(f-1)*Math.min(1,i/6));
+  out.push({i,h,v:Math.max(1,v)});}
+ return out;
+}
+function draw(){
+ const d=series(),W=640,H=240,L=38,B=26,T=14,max=Math.max(...d.map(x=>x.v))*1.15;
+ const x=i=>L+(i+23)/47*(W-L-8),y=v=>T+(1-v/max)*(H-T-B);
+ const cur=d.find(p=>p.i===0);
+ const path=a=>a.map((p,k)=>(k?"L":"M")+x(p.i).toFixed(1)+" "+y(p.v).toFixed(1)).join("");
+ let g="";
+ [0,.5,1].forEach(t=>{const v=max*t/1.0;g+=`<line x1="${L}" x2="${W-8}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" font-size="11" text-anchor="end" fill="var(--mute)">${Math.round(v)}</text>`});
+ [-23,-12,0,12,24].forEach(i=>{const p=d.find(q=>q.i===i);g+=`<text x="${x(i)}" y="${H-6}" font-size="11" text-anchor="middle" fill="var(--mute)">${String(p.h).padStart(2,"0")}:00</text>`});
+ const col=cat(aqi(cur.v))[2];
+ const svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="PM2.5 trend and forecast">${g}
+ <rect x="${x(0)}" y="${T}" width="${W-8-x(0)}" height="${H-T-B}" fill="var(--accent)" opacity=".07"/>
+ <path d="${path(d.filter(p=>p.i<=0))}" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
+ <path d="${path(d.filter(p=>p.i>=0))}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="6 5"/>
+ <circle cx="${x(0)}" cy="${y(cur.v)}" r="5" fill="${col}" stroke="var(--card)" stroke-width="2"/>
+ <text x="${x(0)+8}" y="${T+12}" font-size="11" fill="var(--mute)">Now → forecast</text></svg>`;
+ $("chart").innerHTML=svg;
+ const fut=d.filter(p=>p.i>0),worst=fut.reduce((a,b)=>b.v>a.v?b:a),best=fut.reduce((a,b)=>b.v<a.v?b:a);
+ $("fsum").innerHTML=`Cleanest: <b>${String(best.h).padStart(2,"0")}:00</b> (AQI ${aqi(best.v)}) · Worst: <b>${String(worst.h).padStart(2,"0")}:00</b> (AQI ${aqi(worst.v)})`;
+ return cur.v;
+}
+function render(){
+ $("windv").textContent=$("wind").value+" m/s";
+ const pm=draw(),A=aqi(pm),c=cat(A),base=pm;
+ $("cname").textContent=city;$("ctime").textContent="Updated "+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+" · simulated data";
+ $("gauge").style.background=c[2];$("aqiv").textContent=A;$("catn").textContent=c[1];$("catn").style.color=c[2];$("catd").textContent=c[3];
+ const P=[["PM2.5",pm,15,"µg/m³"],["PM10",pm*1.8,45,"µg/m³"],["NO₂",pm*.5+10,25,"µg/m³"],["O₃",60+pm*.15,100,"µg/m³"],["SO₂",pm*.2+5,40,"µg/m³"],["CO",.4+pm*.012,4,"mg/m³"]];
+ $("pols").innerHTML=P.map(([n,v,g,u])=>{const r=v/g*100,k=r<100?"#2e9e5b":r<250?"#e57c1f":"#d93a3a";
+  return `<div class="pol"><div class="t"><span><b>${n}</b> ${v.toFixed(1)} ${u}</span><span style="color:var(--mute)">${Math.round(r)}% of guideline</span></div><div class="bar"><i style="width:${Math.min(100,r/3)}%;background:${k}"></i></div></div>`}).join("");
+ // health advice: adjust by profile sensitivity
+ const lvl=Math.max(0,CATS.indexOf(c)-0)+(-shift[profile]);
+ const L=Math.min(5,lvl);
+ const adv=[
+ ["Great air day.","Enjoy outdoor activities and open your windows."],
+ ["Mostly fine.","Take it easier if you feel coughing or throat irritation; ventilate in the cleanest hours."],
+ ["Reduce long or intense outdoor exertion.","Prefer parks away from busy roads; keep reliever medication handy if prescribed."],
+ ["Limit time outdoors.","Move workouts indoors, wear an N95/FFP2 mask outside, keep windows closed and run a purifier."],
+ ["Stay indoors as much as possible.","Avoid all outdoor exercise, seal gaps, use HEPA filtration and watch for symptoms."],
+ ["Avoid going outside.","Follow local health alerts and seek medical help for breathing difficulty or chest pain."]][L];
+ const extra=[["Check AQI hourly if you’re outdoors for long."],["Keep children’s play and elders’ walks to the cleanest hours."],["Follow your action plan and carry your inhaler or medication."],["Schedule runs for the cleanest forecast hour shown above."]][profile];
+ $("adv").innerHTML=`<li><b>${adv[0]}</b> ${adv[1]}</li><li>${extra[0]}</li><li>Best time for outdoor activity today: <b>${$("fsum").querySelector("b").textContent}</b>.</li>`;
+ $("src").innerHTML=CITIES[city].s.map(([n,v])=>`<div class="pol"><div class="t"><span>${n}</span><b>${v}%</b></div><div class="bar"><i style="width:${v*2}%;background:var(--accent)"></i></div></div>`).join("");
+}
+$("city").innerHTML=Object.keys(CITIES).map(c=>`<option>${c}</option>`).join("");$("city").value=city;
+$("city").onchange=e=>{city=e.target.value;try{localStorage.setItem("aa_city",city)}catch(x){}render()};
+$("wind").oninput=render;$("rain").onchange=render;
+$("profiles").innerHTML=PROFS.map((p,i)=>`<button data-i="${i}">${p}</button>`).join("");
+function mark(){[...$("profiles").children].forEach((b,i)=>b.classList.toggle("on",i===profile))}
+$("profiles").onclick=e=>{const i=e.target.dataset.i;if(i===undefined)return;profile=+i;try{localStorage.setItem("aa_prof",profile)}catch(x){}mark();render()};
+$("scale").innerHTML=CATS.map(c=>`<div style="background:${c[2]}">${c[0]===500?"301+":"≤"+c[0]}</div>`).join("");
+mark();render();
+</script>
+</body>
+</html>
